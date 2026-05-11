@@ -1,668 +1,277 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Neon Tunnel Rush</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Three.js Football Game</title>
 
-<style>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: #111;
+    }
 
-*{
-  margin:0;
-  padding:0;
-  box-sizing:border-box;
-  font-family:Arial, sans-serif;
-}
+    #scoreboard {
+      position: absolute;
+      top: 20px;
+      width: 100%;
+      text-align: center;
+      color: white;
+      font-size: 28px;
+      z-index: 10;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
 
-body{
-  overflow:hidden;
-  background:#000;
-}
-
-canvas{
-  display:block;
-}
-
-/* UI */
-
-#ui{
-  position:absolute;
-  top:20px;
-  left:20px;
-  z-index:10;
-  color:white;
-  pointer-events:none;
-}
-
-.panel{
-  background:rgba(255,255,255,0.06);
-  border:1px solid rgba(255,255,255,0.12);
-  backdrop-filter:blur(14px);
-  padding:14px 22px;
-  border-radius:16px;
-  margin-bottom:12px;
-  box-shadow:0 0 25px rgba(0,255,255,0.1);
-}
-
-.title{
-  color:#00ffff;
-  font-size:16px;
-  letter-spacing:2px;
-}
-
-.value{
-  font-size:28px;
-  font-weight:bold;
-  color:white;
-}
-
-/* MENU */
-
-.screen{
-  position:absolute;
-  width:100%;
-  height:100vh;
-  top:0;
-  left:0;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  flex-direction:column;
-  background:
-  radial-gradient(circle at center,
-  rgba(0,255,255,0.1),
-  rgba(0,0,0,0.95));
-  z-index:20;
-  color:white;
-  backdrop-filter:blur(8px);
-}
-
-h1{
-  font-size:90px;
-  letter-spacing:6px;
-  margin-bottom:20px;
-  text-shadow:
-  0 0 20px #00ffff,
-  0 0 60px #ff00ff;
-}
-
-p{
-  color:#aaa;
-  letter-spacing:3px;
-  margin-bottom:35px;
-}
-
-button{
-  padding:16px 45px;
-  border:none;
-  border-radius:50px;
-  font-size:18px;
-  background:linear-gradient(45deg,#00ffff,#ff00ff);
-  color:white;
-  cursor:pointer;
-  transition:0.4s;
-  box-shadow:
-  0 0 20px #00ffff,
-  0 0 40px #ff00ff;
-}
-
-button:hover{
-  transform:scale(1.08);
-}
-
-/* GAME OVER */
-
-#gameOver{
-  display:none;
-}
-
-/* PAUSE */
-
-#pause{
-  display:none;
-}
-
-/* MOBILE */
-
-@media(max-width:768px){
-
-  h1{
-    font-size:48px;
-    text-align:center;
-  }
-
-  .value{
-    font-size:20px;
-  }
-
-  .panel{
-    padding:10px 16px;
-  }
-
-}
-
-</style>
+    #info {
+      position: absolute;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+      color: white;
+      font-size: 16px;
+      z-index: 10;
+    }
+  </style>
 </head>
 
 <body>
 
-<!-- UI -->
-
-<div id="ui">
-
-  <div class="panel">
-    <div class="title">SCORE</div>
-    <div class="value" id="score">0</div>
+  <div id="scoreboard">
+    BLUE 0 : 0 RED
   </div>
 
-  <div class="panel">
-    <div class="title">SPEED</div>
-    <div class="value" id="speed">1</div>
+  <div id="info">
+    Move Blue Player: Arrow Keys
   </div>
 
-  <div class="panel">
-    <div class="title">LEVEL</div>
-    <div class="value" id="level">1</div>
-  </div>
+  <!-- Three.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 
-  <div class="panel">
-    <div class="title">HIGH SCORE</div>
-    <div class="value" id="highscore">0</div>
-  </div>
+  <script>
 
-</div>
+    // ---------------- SCENE ----------------
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
 
-<!-- START SCREEN -->
+    // ---------------- CAMERA ----------------
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
 
-<div class="screen" id="startScreen">
+    camera.position.set(0, 20, 25);
+    camera.lookAt(0, 0, 0);
 
-  <h1>TUNNEL RUSH</h1>
+    // ---------------- RENDERER ----------------
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
 
-  <p>NEON CYBERPUNK ARCADE EXPERIENCE</p>
+    // ---------------- LIGHTS ----------------
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(ambientLight);
 
-  <button onclick="startGame()">START GAME</button>
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+    directionalLight.position.set(10, 20, 10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
 
-</div>
+    // ---------------- FIELD ----------------
+    const fieldGeometry = new THREE.PlaneGeometry(40, 20);
+    const fieldMaterial = new THREE.MeshStandardMaterial({
+      color: 0x1f8f1f
+    });
 
-<!-- GAME OVER -->
+    const field = new THREE.Mesh(fieldGeometry, fieldMaterial);
+    field.rotation.x = -Math.PI / 2;
+    field.receiveShadow = true;
+    scene.add(field);
 
-<div class="screen" id="gameOver">
+    // ---------------- CENTER LINE ----------------
+    const lineGeometry = new THREE.BoxGeometry(0.3, 0.1, 20);
+    const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
-  <h1>GAME OVER</h1>
+    const centerLine = new THREE.Mesh(lineGeometry, lineMaterial);
+    centerLine.position.y = 0.05;
+    scene.add(centerLine);
 
-  <p id="finalScore">SCORE : 0</p>
+    // ---------------- GOALS ----------------
+    function createGoal(xPos, color) {
+      const goalGeometry = new THREE.BoxGeometry(1, 4, 8);
+      const goalMaterial = new THREE.MeshStandardMaterial({ color });
 
-  <button onclick="restartGame()">RESTART</button>
+      const goal = new THREE.Mesh(goalGeometry, goalMaterial);
 
-</div>
+      goal.position.set(xPos, 2, 0);
 
-<!-- PAUSE -->
+      scene.add(goal);
 
-<div class="screen" id="pause">
+      return goal;
+    }
 
-  <h1>PAUSED</h1>
+    const leftGoal = createGoal(-20, 0x0000ff);
+    const rightGoal = createGoal(20, 0xff0000);
 
-  <button onclick="resumeGame()">RESUME</button>
+    // ---------------- PLAYER ----------------
+    function createPlayer(color, x) {
 
-</div>
+      const group = new THREE.Group();
 
-<canvas id="game"></canvas>
+      const bodyGeometry = new THREE.CylinderGeometry(1, 1, 3, 32);
+      const bodyMaterial = new THREE.MeshStandardMaterial({ color });
 
-<script>
+      const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+      body.castShadow = true;
 
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+      group.add(body);
 
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+      group.position.set(x, 1.5, 0);
 
-// ---------------- GAME STATE ----------------
+      scene.add(group);
 
-let running = false;
-let paused = false;
+      return group;
+    }
 
-let score = 0;
-let speed = 8;
-let level = 1;
+    const player = createPlayer(0x0066ff, -10);
 
-let highscore = localStorage.getItem("tunnelHigh") || 0;
+    // ---------------- AI PLAYER ----------------
+    const enemy = createPlayer(0xff2222, 10);
 
-document.getElementById("highscore").innerHTML = highscore;
+    // ---------------- BALL ----------------
+    const ballGeometry = new THREE.SphereGeometry(0.8, 32, 32);
 
-// ---------------- PLAYER ----------------
+    const ballMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff
+    });
 
-const player = {
+    const ball = new THREE.Mesh(ballGeometry, ballMaterial);
 
-  x:0,
-  y:0,
-  size:18,
-  velocity:0
+    ball.castShadow = true;
 
-};
+    ball.position.set(0, 0.8, 0);
 
-// ---------------- INPUT ----------------
+    scene.add(ball);
 
-const keys = {};
+    // ---------------- CONTROLS ----------------
+    const keys = {};
 
-window.addEventListener("keydown", e => {
+    window.addEventListener("keydown", (e) => {
+      keys[e.key] = true;
+    });
 
-  keys[e.key.toLowerCase()] = true;
+    window.addEventListener("keyup", (e) => {
+      keys[e.key] = false;
+    });
 
-  if(e.key === "Escape" && running){
+    // ---------------- SCORE ----------------
+    let blueScore = 0;
+    let redScore = 0;
 
-    togglePause();
+    const scoreboard = document.getElementById("scoreboard");
 
-  }
+    function updateScore() {
+      scoreboard.innerHTML = `BLUE ${blueScore} : ${redScore} RED`;
+    }
 
-});
+    // ---------------- BALL VELOCITY ----------------
+    let ballVelocityX = 0;
+    let ballVelocityZ = 0;
 
-window.addEventListener("keyup", e => {
+    // ---------------- GAME LOOP ----------------
+    function animate() {
 
-  keys[e.key.toLowerCase()] = false;
+      requestAnimationFrame(animate);
 
-});
+      // PLAYER MOVEMENT
+      const speed = 0.25;
 
-// ---------------- OBSTACLES ----------------
+      if (keys["ArrowUp"]) player.position.z -= speed;
+      if (keys["ArrowDown"]) player.position.z += speed;
+      if (keys["ArrowLeft"]) player.position.x -= speed;
+      if (keys["ArrowRight"]) player.position.x += speed;
 
-const obstacles = [];
+      // FIELD LIMITS
+      player.position.x = Math.max(-18, Math.min(18, player.position.x));
+      player.position.z = Math.max(-9, Math.min(9, player.position.z));
 
-const pool = [];
+      // SIMPLE AI
+      enemy.position.z += (ball.position.z - enemy.position.z) * 0.02;
+      enemy.position.x += (ball.position.x - enemy.position.x) * 0.01;
 
-function getObstacle(){
+      // COLLISION WITH PLAYER
+      const playerDistance = player.position.distanceTo(ball.position);
 
-  return pool.pop() || {
+      if (playerDistance < 2) {
+        ballVelocityX = 0.25;
+        ballVelocityZ = (ball.position.z - player.position.z) * 0.1;
+      }
 
-    angle:0,
-    gap:0,
-    z:0,
-    rotation:0,
-    type:0
+      // COLLISION WITH ENEMY
+      const enemyDistance = enemy.position.distanceTo(ball.position);
 
-  };
+      if (enemyDistance < 2) {
+        ballVelocityX = -0.25;
+        ballVelocityZ = (ball.position.z - enemy.position.z) * 0.1;
+      }
 
-}
+      // MOVE BALL
+      ball.position.x += ballVelocityX;
+      ball.position.z += ballVelocityZ;
 
-function recycleObstacle(o){
+      // FRICTION
+      ballVelocityX *= 0.98;
+      ballVelocityZ *= 0.98;
 
-  pool.push(o);
+      // WALL COLLISION
+      if (ball.position.z > 9 || ball.position.z < -9) {
+        ballVelocityZ *= -1;
+      }
 
-}
+      // GOAL CHECK
+      if (ball.position.x > 20) {
+        blueScore++;
+        resetBall();
+      }
 
-// ---------------- PARTICLES ----------------
+      if (ball.position.x < -20) {
+        redScore++;
+        resetBall();
+      }
 
-const particles = [];
+      renderer.render(scene, camera);
+    }
 
-function createParticles(x,y,color){
+    // ---------------- RESET BALL ----------------
+    function resetBall() {
 
-  for(let i=0;i<25;i++){
+      ball.position.set(0, 0.8, 0);
 
-    particles.push({
+      ballVelocityX = 0;
+      ballVelocityZ = 0;
 
-      x,
-      y,
-      vx:(Math.random()-0.5)*8,
-      vy:(Math.random()-0.5)*8,
-      life:40,
-      color
+      updateScore();
+    }
+
+    animate();
+
+    // ---------------- RESIZE ----------------
+    window.addEventListener("resize", () => {
+
+      camera.aspect = window.innerWidth / window.innerHeight;
+
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
 
     });
 
-  }
-
-}
-
-// ---------------- AUDIO ----------------
-
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-function beep(freq,duration){
-
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  osc.frequency.value = freq;
-  osc.type = "sawtooth";
-
-  gain.gain.value = 0.03;
-
-  osc.start();
-
-  osc.stop(audioCtx.currentTime + duration);
-
-}
-
-// ---------------- RESIZE ----------------
-
-window.addEventListener("resize", ()=>{
-
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-
-});
-
-// ---------------- START ----------------
-
-function startGame(){
-
-  document.getElementById("startScreen").style.display = "none";
-
-  running = true;
-
-  resetGame();
-
-}
-
-function restartGame(){
-
-  document.getElementById("gameOver").style.display = "none";
-
-  running = true;
-
-  resetGame();
-
-}
-
-function resetGame(){
-
-  score = 0;
-  speed = 8;
-  level = 1;
-
-  obstacles.length = 0;
-  particles.length = 0;
-
-  for(let i=0;i<30;i++){
-
-    let o = getObstacle();
-
-    o.z = i * 220 + 400;
-    o.gap = Math.random() * Math.PI * 2;
-    o.rotation = Math.random() * Math.PI * 2;
-
-    obstacles.push(o);
-
-  }
-
-}
-
-// ---------------- PAUSE ----------------
-
-function togglePause(){
-
-  paused = !paused;
-
-  document.getElementById("pause").style.display =
-  paused ? "flex" : "none";
-
-}
-
-function resumeGame(){
-
-  paused = false;
-
-  document.getElementById("pause").style.display = "none";
-
-}
-
-// ---------------- CAMERA SHAKE ----------------
-
-let shake = 0;
-
-// ---------------- MAIN LOOP ----------------
-
-function loop(){
-
-  requestAnimationFrame(loop);
-
-  if(!running || paused) return;
-
-  // CLEAR
-
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.fillRect(0,0,canvas.width,canvas.height);
-
-  // SHAKE
-
-  const shakeX = (Math.random()-0.5)*shake;
-  const shakeY = (Math.random()-0.5)*shake;
-
-  ctx.save();
-  ctx.translate(shakeX,shakeY);
-
-  shake *= 0.9;
-
-  // PLAYER MOVEMENT
-
-  if(keys["arrowleft"] || keys["a"]) player.x -= 0.08;
-
-  if(keys["arrowright"] || keys["d"]) player.x += 0.08;
-
-  player.x *= 0.92;
-
-  // TUNNEL
-
-  const centerX = canvas.width / 2;
-  const centerY = canvas.height / 2;
-
-  for(let i=0;i<80;i++){
-
-    const depth = i / 80;
-
-    const radius = 700 * depth;
-
-    const glow = Math.sin(Date.now()*0.002 + i)*0.5+0.5;
-
-    ctx.beginPath();
-
-    ctx.arc(
-      centerX + player.x*180*depth,
-      centerY,
-      radius,
-      0,
-      Math.PI*2
-    );
-
-    ctx.strokeStyle =
-    `rgba(${50+glow*200},
-           ${100+glow*120},
-           255,
-           ${1-depth})`;
-
-    ctx.lineWidth = 4;
-
-    ctx.stroke();
-
-  }
-
-  // OBSTACLES
-
-  for(let i=obstacles.length-1;i>=0;i--){
-
-    const o = obstacles[i];
-
-    o.z -= speed;
-
-    const perspective = 900 / o.z;
-
-    const r = 280 * perspective;
-
-    const x = centerX + player.x*250*perspective;
-
-    const y = centerY;
-
-    ctx.save();
-
-    ctx.translate(x,y);
-
-    ctx.rotate(o.rotation);
-
-    // DRAW RING
-
-    ctx.beginPath();
-
-    ctx.arc(
-      0,
-      0,
-      r,
-      o.gap,
-      o.gap + Math.PI*1.2
-    );
-
-    ctx.strokeStyle = "#ff00ff";
-
-    ctx.shadowBlur = 30;
-
-    ctx.shadowColor = "#ff00ff";
-
-    ctx.lineWidth = 35 * perspective;
-
-    ctx.stroke();
-
-    ctx.restore();
-
-    // COLLISION
-
-    if(o.z < 40 && o.z > 0){
-
-      const angle = (player.x * 1.8) % (Math.PI*2);
-
-      let diff = Math.abs(angle - o.gap);
-
-      if(diff > Math.PI) diff = Math.PI*2 - diff;
-
-      if(diff < 0.7){
-
-        // COLLISION
-
-        createParticles(centerX,centerY,"#ff00ff");
-
-        shake = 25;
-
-        beep(80,0.4);
-
-        running = false;
-
-        if(score > highscore){
-
-          highscore = score;
-
-          localStorage.setItem("tunnelHigh",highscore);
-
-        }
-
-        document.getElementById("highscore").innerHTML = highscore;
-
-        document.getElementById("finalScore").innerHTML =
-        `SCORE : ${Math.floor(score)}`;
-
-        document.getElementById("gameOver").style.display = "flex";
-
-      }else{
-
-        // NEAR MISS
-
-        if(o.z < 20){
-
-          beep(500,0.05);
-
-        }
-
-      }
-
-    }
-
-    // RECYCLE
-
-    if(o.z < 0){
-
-      recycleObstacle(o);
-
-      obstacles.splice(i,1);
-
-      let n = getObstacle();
-
-      n.z = 6000;
-
-      n.gap = Math.random() * Math.PI * 2;
-
-      n.rotation = Math.random() * Math.PI * 2;
-
-      obstacles.push(n);
-
-      score += 10;
-
-    }
-
-  }
-
-  // PARTICLES
-
-  for(let i=particles.length-1;i>=0;i--){
-
-    const p = particles[i];
-
-    p.x += p.vx;
-    p.y += p.vy;
-
-    p.life--;
-
-    ctx.fillStyle = p.color;
-
-    ctx.beginPath();
-
-    ctx.arc(p.x,p.y,4,0,Math.PI*2);
-
-    ctx.fill();
-
-    if(p.life <= 0){
-
-      particles.splice(i,1);
-
-    }
-
-  }
-
-  // HUD
-
-  speed += 0.0008;
-
-  level = Math.floor(speed / 4);
-
-  document.getElementById("score").innerHTML =
-  Math.floor(score);
-
-  document.getElementById("speed").innerHTML =
-  speed.toFixed(1);
-
-  document.getElementById("level").innerHTML =
-  level;
-
-  // MOTION BLUR LINES
-
-  for(let i=0;i<25;i++){
-
-    ctx.fillStyle =
-    `rgba(0,255,255,${Math.random()*0.15})`;
-
-    ctx.fillRect(
-      Math.random()*canvas.width,
-      Math.random()*canvas.height,
-      2,
-      Math.random()*80
-    );
-
-  }
-
-  ctx.restore();
-
-}
-
-loop();
-
-</script>
+  </script>
 
 </body>
 </html>
